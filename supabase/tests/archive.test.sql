@@ -2,7 +2,7 @@
 -- column shape and boundaries, the log, the status view, grants, cron, bucket.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(28);
 
 -- Yesterday at hh:mm UTC.
 create or replace function pg_temp.y(p_hm text) returns timestamptz language sql as $$
@@ -92,6 +92,23 @@ select ok(not has_function_privilege('authenticated', 'public.archive_columns(te
   'the archive objects are service-role only');
 select hasnt_function('public', 'archive_ndjson', array['text', 'timestamptz', 'timestamptz'],
   'archive_ndjson is gone');
+
+-- A source with no rows must not walk the spot_time index under the function's generic plan.
+set local plan_cache_mode = force_generic_plan;
+set local enable_seqscan = off;
+prepare first_spot(text) as select min(s.spot_time) from raw_spots s where s.source = $1;
+create function pg_temp.first_spot_plan() returns text language plpgsql as $$
+declare
+  v_line text;
+  v_plan text := '';
+begin
+  for v_line in execute $q$explain (costs off) execute first_spot('logged')$q$ loop
+    v_plan := v_plan || v_line || E'\n';
+  end loop;
+  return v_plan;
+end $$;
+select ok(pg_temp.first_spot_plan() like '%raw_spots_source_spot_time_idx%',
+  'a source''s first spot is read by source');
 
 select * from finish();
 rollback;
