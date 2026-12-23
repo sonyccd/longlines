@@ -448,7 +448,7 @@ export async function handleRelayApi(
   }
 
   if (deps.key === undefined) {
-    logError("relay-api: missing environment variable SUPABASE_SERVICE_ROLE_KEY", undefined);
+    logError("relay-api: missing environment variable SUPABASE_SECRET_KEYS", undefined);
     return relayError(500, "server_error", null, {});
   }
   const db = deps.db();

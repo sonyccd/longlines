@@ -106,7 +106,7 @@ Work down the chain.
    summary or error directly:
    ```sh
    curl -X POST https://<PROJECT_REF>.supabase.co/functions/v1/ingest-pota \
-     -H "Authorization: Bearer <SERVICE_ROLE_KEY>"
+     -H "apikey: <SECRET_KEY>"
    ```
 4. `ingest_state.last_error` says `numeric field overflow`? That was
    `raw_spots.frequency_khz` at `numeric(10,3)` rejecting 10 GHz spots; migration
@@ -214,8 +214,8 @@ without it.
 
 ## Edge Function deploys
 
-`sign-in` is public (`verify_jwt = false` in `config.toml`); the others require a
-user or service-role JWT. Deploy with:
+Every function is `verify_jwt = false` in `config.toml` and checks its own caller; `send-test`
+and `delete-account` verify the signed-in user with the Auth server. Deploy with:
 
 ```sh
 supabase functions deploy sign-in
@@ -910,6 +910,12 @@ first. Rollout, in this order:
    the fallback in `cron_call_function` reads it, and nothing else in the database does. Keep it
    if you may need the fallback (deleting either new secret would then break cron).
 
+Since issue #300's first change the functions no longer use the gateway's JWT check, and the
+anon bearer cron still sends does nothing. To retire the legacy keys: create the publishable and
+secret keys (Project Settings, API Keys), give the web app's `SUPABASE_ANON_KEY` in Vercel the
+publishable key and redeploy, ship a migration that stops `cron_call_function` sending a bearer,
+then deactivate the legacy keys (reversible) and watch `/health`.
+
 To rotate, set the new value on both sides; runs in between get 403 and the next ones recover:
 `supabase secrets set LONGLINES_CRON_SECRET=<new>`, then
 `select vault.update_secret(id, '<new>') from vault.secrets where name = 'longlines_cron_secret';`.
@@ -1310,7 +1316,7 @@ ones whose shared code changed, and load the list once (spots stored before then
 ```sh
 supabase functions deploy import-iota
 supabase functions deploy ingest-dxcluster archive api send-test convert-archive
-curl -X POST "$SUPABASE_URL/functions/v1/import-iota" -H "Authorization: Bearer <service-role JWT>"
+curl -X POST "$SUPABASE_URL/functions/v1/import-iota" -H "apikey: <secret key>"
 ```
 
 Is it working?
@@ -1449,13 +1455,13 @@ Before the first run:
 3. **Deploy.** `supabase db push` (migration `20261021000700`), then
    `supabase functions deploy convert-archive` (a new function, so the GitHub integration skips it).
 
-Run it by hand with the service-role JWT (no cron job calls it). A batch is 10 slices by default
+Run it by hand with the secret key (no cron job calls it). A batch is 10 slices by default
 (`{"limit": n}`, at most 100) and stops early once it has read 60,000 rows, which keeps a run
 inside the function's CPU budget:
 
 ```sh
 curl -sX POST "$SUPABASE_URL/functions/v1/convert-archive" \
-  -H "Authorization: Bearer <service-role JWT>" -H "Content-Type: application/json" \
+  -H "apikey: <secret key>" -H "Content-Type: application/json" \
   -d '{"limit": 1}'      # try one slice first, then larger batches
 ```
 
@@ -1555,7 +1561,7 @@ integration skips new functions). Then run it once instead of waiting for Monday
 
 ```sh
 supabase functions deploy import-cty
-curl -X POST "$SUPABASE_URL/functions/v1/import-cty" -H "Authorization: Bearer <service-role JWT>"
+curl -X POST "$SUPABASE_URL/functions/v1/import-cty" -H "apikey: <secret key>"
 ```
 
 ```sql
@@ -1575,8 +1581,7 @@ select version, loaded_at, now() - loaded_at as age from cty_load;   -- age shou
 pg_net keeps responses for only a few hours, so read the reason by running the import by hand
 (the `curl` under "First load"). Its response says what went wrong:
 
-- 401 is the gateway rejecting the Vault JWT.
-- 403 means the token is not the service role.
+- 403 means the key is not the project's secret key.
 - 500 names the download, parse or `load_cty` error.
 
 The function's logs in the dashboard have the same messages. The previous set stays loaded

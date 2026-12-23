@@ -62,7 +62,7 @@ fly deploy --config inbound/fly.toml --ha=false    # hosted inbound worker by ha
 fly deploy --config sender/fly.toml --ha=false   # hosted sender by hand, likewise (config path sender/fly.toml)
 ```
 
-Local invocation: `curl -X POST http://127.0.0.1:54321/functions/v1/ingest-pota -H "Authorization: Bearer <service_role key printed by supabase start>"`.
+Local invocation: `curl -X POST http://127.0.0.1:54321/functions/v1/ingest-pota -H "apikey: <secret key printed by supabase start>"`.
 
 ## Architecture
 
@@ -200,11 +200,14 @@ The conventions are `docs/superpowers/specs/2026-10-22-strict-eslint-conventions
 - `archive`, `import-cty`, `import-iota` and the pulled ingest functions authorize with
   `isServiceRole` (`_shared/auth.ts`): an `x-cron-secret` header equal to `LONGLINES_CRON_SECRET`,
   which is what pg_cron sends (`cron_call_function`, from Vault `longlines_cron_secret`, with the
-  anon JWT `longlines_anon_key` as the bearer to pass the gateway), the runtime's
-  `SUPABASE_SERVICE_ROLE_KEY` (now the `sb_secret_` key) or a JWT with `role: service_role`. Never
-  put the service-role key in a pg_net request: every role can read `net.http_request_queue`
-  (`cron_call_function` falls back to it only until both Vault secrets exist). The JWT is trusted
-  only because the gateway verified it, so these functions keep `verify_jwt = true` in `config.toml`.
+  anon JWT `longlines_anon_key` as a bearer nothing needs any more), or the secret key in `apikey`
+  or as the bearer. Never put the secret or service-role key in a pg_net request: every role can
+  read `net.http_request_queue`.
+- Every function is `verify_jwt = false` in `config.toml` (the gateway's check understands only the
+  legacy keys, issue #300) and checks its own caller; `function_config.test.ts` fails for one that
+  is not listed. Read API keys only through `secretKey` / `publishableKey` (`_shared/keys.ts`):
+  `SUPABASE_SECRET_KEYS.default`, else the legacy `SUPABASE_SERVICE_ROLE_KEY`. Nothing trusts a
+  JWT's claims; a signed-in user is verified with `userFromRequest`.
 
 - Matching lives in SQL (`spot_matches`, `match_pending_spots`); never re-implement the predicate in
   TypeScript. The preview RPC and the matcher must stay on the same function.
@@ -867,8 +870,7 @@ The design is `docs/superpowers/specs/2026-10-15-outbound-sender-design.md` (Pha
   same key (`rateLimitKey`) and limits failed attempts in SQL per (identifier, client), 10 per 15
   minutes plus 100 per identifier (`begin_sign_in_attempt` / `forget_sign_in_attempt`); an attempt
   is forgotten unless Auth answered `invalid_credentials`, so a right password never counts.
-- A `verify_jwt = false` function never imports `isServiceRole`, which trusts an unverified JWT
-  claim; `function_config.test.ts` walks every such function's imports and fails if one does.
+- A public function never imports `isServiceRole`: it has no service caller.
 - The header flag comes from `web/src/profile/flags.ts`, a table keyed by cty.dat entity name
   (cty.dat has no ISO codes); `flags.test.ts` fails when the cty.dat fixture gains an entity the
   table lacks. Flags are flag-icons SVGs served as separate assets (`assetsInlineLimit` in
