@@ -1,10 +1,11 @@
 import { createServiceClient } from "../_shared/db.ts";
 import { handleRelayApi } from "../_shared/handlers/relay_api.ts";
 import { hmacKey } from "../_shared/hmac.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 // The service-role key doubles as the per-client limit's HMAC key, as in callsign-profile, so
 // both key one client the same way. The key is imported once per isolate, not per request.
-const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const secret = secretKey(Deno.env);
 let key: CryptoKey | undefined;
 if (secret !== undefined && secret !== "") {
   key = await hmacKey(secret);

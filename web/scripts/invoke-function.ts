@@ -29,7 +29,7 @@ let response: Response;
 try {
   response = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${status.serviceRoleKey}` },
+    headers: { apikey: status.secretKey },
   });
 } catch (error) {
   fail(

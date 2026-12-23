@@ -23,6 +23,7 @@ import {
   referenceLoadStatusSchema,
   type ReferenceProgram,
 } from "./reference_catalog.ts";
+import { secretKey } from "./keys.ts";
 import { sourceSchema } from "./types.ts";
 import type {
   AprsDb,
@@ -145,6 +146,16 @@ function requireEnv(name: string): string {
   return value;
 }
 
+function requireSecretKey(): string {
+  const key = secretKey(Deno.env);
+  if (key === undefined || key === "") {
+    throw new ConfigError("missing environment variable SUPABASE_SECRET_KEYS", {
+      cause: undefined,
+    });
+  }
+  return key;
+}
+
 /** The error for a failed PostgREST call: "<what> failed: <message>", with the HTTP status. */
 function callFailed(what: string, error: PostgrestError, status: number): FunctionCallError {
   return new FunctionCallError(`${what} failed: ${error.message}`, { cause: error, status });
@@ -158,10 +169,10 @@ function countOrZero(count: number | null): number {
   return count;
 }
 
-/** Service-role client. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by the Edge runtime. */
+/** Service-role client. SUPABASE_URL and the secret key (keys.ts) are injected by the Edge runtime. */
 export function createServiceClient(): SupabaseClient {
   // What createClient does, typed as the plain SupabaseClient this returns.
-  return new SupabaseClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"), {
+  return new SupabaseClient(requireEnv("SUPABASE_URL"), requireSecretKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

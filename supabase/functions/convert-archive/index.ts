@@ -2,6 +2,7 @@ import { archiveS3Config, createArchiveObjectStore } from "../_shared/archive_st
 import { createServiceClient } from "../_shared/db.ts";
 import { handleConvertArchive } from "../_shared/handlers/convert_archive.ts";
 import type { ArchiveObjectStore } from "../_shared/types.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 function store(): ArchiveObjectStore {
   return createArchiveObjectStore(archiveS3Config((name) => Deno.env.get(name)));
@@ -9,7 +10,7 @@ function store(): ArchiveObjectStore {
 
 async function handler(req: Request): Promise<Response> {
   return await handleConvertArchive(req, {
-    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    serviceRoleKey: secretKey(Deno.env),
     db: createServiceClient,
     store,
   });

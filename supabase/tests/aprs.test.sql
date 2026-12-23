@@ -89,10 +89,10 @@ select lives_ok(format('select create_aprs_packets_partition(%L::date)', pg_temp
   'creating that day''s partition succeeds with rows waiting in the default partition');
 select is((select tableoid::regclass::text from aprs_packets where source_call = 'N0LATE'),
   pg_temp.partition(-5)::text, 'the waiting rows move into the new partition');
-select ok(exists (select 1 from pg_indexes where schemaname = 'partitions'
-                  and tablename = 'aprs_packets_' || to_char(pg_temp.d(-5), 'YYYYMMDD')
-                  and indexdef like '%(source_call, received_at)%'),
-  'a new partition gets the source_call index');
+select ok(not exists (select 1 from pg_indexes where schemaname = 'partitions'
+                      and tablename = 'aprs_packets_' || to_char(pg_temp.d(-5), 'YYYYMMDD')
+                      and indexdef like '%(source_call, received_at)%'),
+  'a new partition has no source_call index');
 
 -- Sources page.
 delete from aprs_packets;

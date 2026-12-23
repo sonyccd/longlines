@@ -3,7 +3,7 @@
 -- bounded and runs from the hourly job only when it rolled nothing up and filled no callsign_days.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(43);
 
 create or replace function pg_temp.d(p_offset int) returns date language sql as $$
   select (now() at time zone 'utc')::date + p_offset;
@@ -233,6 +233,9 @@ select is(pg_get_function_result('public.backfill_callsign_rollups(int)'::regpro
 select ok(exists (select 1 from cron.job where jobname = 'rollup-callsign-days'
                   and command like '%select count(*) from public.backfill_callsign_rollups(2)%'),
   'the cron body is unchanged');
+select ok(exists (select 1 from cron.job where jobname = 'rollup-callsign-days'
+                  and command like '%set statement_timeout = ''45min'';%'),
+  'the job outlasts a contest day');
 
 -- Access.
 select ok((select relrowsecurity from pg_class where oid = 'public.reference_days'::regclass)

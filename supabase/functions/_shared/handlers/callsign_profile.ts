@@ -208,7 +208,7 @@ export async function lookupLimit(
   headers: Record<string, string>,
 ): Promise<Response | null> {
   if (deps.key === undefined) {
-    logError(`${fn}: missing environment variable SUPABASE_SERVICE_ROLE_KEY`, undefined);
+    logError(`${fn}: missing environment variable SUPABASE_SECRET_KEYS`, undefined);
     return json({ error: unavailable }, 500, headers);
   }
   const count = await countClientRequest(req, db, deps.clientIpHeader, deps.key, fn, "");

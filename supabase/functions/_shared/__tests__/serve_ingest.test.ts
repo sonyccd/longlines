@@ -69,7 +69,7 @@ Deno.test(
 );
 
 Deno.test(
-  "ingestHandler runs for the service-role JWT pg_cron sends",
+  "ingestHandler refuses a JWT that only claims the service role",
   async function (): Promise<void> {
     const a = adapter();
     const res = await ingestHandler(a, {
@@ -79,8 +79,8 @@ Deno.test(
     })(
       request(jwt("service_role")),
     );
-    assertEquals(res.status, 200);
-    assertEquals(a.fetches, 1);
+    assertEquals(res.status, 403);
+    assertEquals(a.fetches, 0);
   },
 );
 

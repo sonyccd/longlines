@@ -175,7 +175,7 @@ Deno.test("handleArchive answers 500 when any slice failed", async function (): 
 });
 
 Deno.test(
-  "handleArchive accepts the gateway-verified service-role JWT pg_cron sends",
+  "handleArchive refuses a JWT that only claims the service role",
   async function (): Promise<void> {
     function b64url(o: unknown) {
       return btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -189,7 +189,7 @@ Deno.test(
       db: () => client,
       store: fakeStore(undefined).store,
     }, NOW);
-    assertEquals(res.status, 200);
+    assertEquals(res.status, 403);
   },
 );
 

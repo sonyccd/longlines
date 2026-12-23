@@ -545,35 +545,42 @@ verify_jwt = false
 [functions.inbound-status]
 verify_jwt = false
 
-# archive, import-cty and import-iota are called by pg_cron with the legacy service-role JWT.
-# Their handlers accept it by its role claim (isServiceRole in _shared/auth.ts)
-# without checking the signature, so the gateway's check must stay on.
+# No function relies on the gateway's JWT check, which understands only the legacy
+# keys (issue #300). archive, import-cty and import-iota are called by pg_cron and
+# check the cron secret or the secret key themselves (isServiceRole in _shared/auth.ts).
 [functions.archive]
-verify_jwt = true
+verify_jwt = false
 
 [functions.import-cty]
-verify_jwt = true
+verify_jwt = false
 
 [functions.import-iota]
-verify_jwt = true
+verify_jwt = false
 
 # The one-off NDJSON-to-Parquet conversion (issue #174), invoked by hand with the
-# service-role key and authorized like archive.
+# secret key and authorized like archive.
 [functions.convert-archive]
-verify_jwt = true
+verify_jwt = false
 
-# ingest-pota, ingest-sotawatch, ingest-wwff and ingest-wwbota are called by pg_cron with the
-# same legacy service-role JWT and refuse any other caller, since each run hits
-# a live upstream (serveIngest in _shared/serve_ingest.ts). They accept it by
-# its role claim too, so the gateway's check must stay on.
+# ingest-pota, ingest-sotawatch, ingest-wwff and ingest-wwbota are called by pg_cron and
+# check the cron secret or the secret key before reading a live upstream (serveIngest in
+# _shared/serve_ingest.ts).
 [functions.ingest-pota]
-verify_jwt = true
+verify_jwt = false
 
 [functions.ingest-sotawatch]
-verify_jwt = true
+verify_jwt = false
 
 [functions.ingest-wwff]
-verify_jwt = true
+verify_jwt = false
 
 [functions.ingest-wwbota]
-verify_jwt = true
+verify_jwt = false
+
+# send-test and delete-account act for a signed-in user and verify the token with the
+# Auth server themselves (userFromRequest in _shared/auth.ts).
+[functions.send-test]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

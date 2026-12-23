@@ -95,7 +95,7 @@ export async function handleSignIn(req: Request, deps: SignInDeps): Promise<Resp
   }
 
   if (deps.key === undefined) {
-    logError("sign-in: missing environment variable SUPABASE_SERVICE_ROLE_KEY", undefined);
+    logError("sign-in: missing environment variable SUPABASE_SECRET_KEYS", undefined);
     return json({ error: SIGN_IN_UNAVAILABLE }, 500, {});
   }
   const client = await rateLimitKey(req, deps.clientIpHeader, deps.key, "sign-in");
