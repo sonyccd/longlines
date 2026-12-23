@@ -843,8 +843,10 @@ The design is `docs/superpowers/specs/2026-10-15-outbound-sender-design.md` (Pha
   `seed.sql`, `scripts/smoke-test.sql` and pgTAP call it. The fill's rows stay out of it, and it
   runs the fill only when its day loop rolled nothing up, and the fill attempts at most twice
   `p_max_days` days, so a run makes a bounded number of day passes (a statement-timeout cancel is not caught and would undo the run). The cron body stays
-  `select count(*) from backfill_callsign_rollups(2)` (raising would roll back the successful
-  days).
+  `set statement_timeout = '45min'; select count(*) from backfill_callsign_rollups(2)` (raising
+  would roll back the successful days). The timeout is for contest days (1.8 to 8 million RBN
+  rows), which do not fit the cron session's 2 minutes; a cancelled run rolls back whole and
+  blocks every later day.
 
 ## Profile rules
 
