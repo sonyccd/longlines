@@ -1241,7 +1241,9 @@ rollups keep per-station counts and breakdowns forever, never per-spotter rows (
   `pending`; yesterday enters the view at 02:00 UTC and is `pending` until the 02:25 run.
   `rbn_retired` wins over `failed` because such a day also gains a failures row every
   hour from the refusal. The cron body stays `select count(*) from backfill_callsign_rollups(2)`:
-  raising from it would roll back the successful days, so the failures table is the signal.
+  raising from it would roll back the successful days, so the failures table is the signal. It is
+  preceded by `set statement_timeout = '45min'`, since a contest day does not fit the cron
+  session's 2 minutes.
   Service-role only, like the tables.
 
 # Licenses (FCC)

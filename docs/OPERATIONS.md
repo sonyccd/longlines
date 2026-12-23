@@ -59,7 +59,7 @@ Times are UTC.
 | `rollup-stats-days` | :01 hourly | `refresh_stats_rollups()`: the Stats day rollups (RBN, APRS-IS, countries) and the RBN top stations |
 | `refresh-stats-snapshot` | :05 hourly | `refresh_stats_snapshot()`: one snapshot from the rollups as they stand |
 | `prune-callsign-lookups` | :15 hourly | `prune_callsign_lookups()` |
-| `rollup-callsign-days` | :25 hourly | `backfill_callsign_rollups(2)` |
+| `rollup-callsign-days` | :25 hourly | `backfill_callsign_rollups(2)`, with a 45-minute statement timeout for contest days |
 | `apply-license-loads` | :50 hourly | `apply_license_loads()` |
 | `apply-reference-loads` | :55 hourly | `apply_reference_loads()`: swaps a finished POTA, SOTA or WWFF list in; fails while a program's newest load is refused |
 | `housekeeping` | 03:00 daily | `run_housekeeping()` |
@@ -1042,6 +1042,7 @@ select spot_time, callsign, spotter, comment from raw_spots
 where source = 'aprs' and base_callsign = base_callsign('<CALL>')
 order by spot_time desc limit 10;
 -- what did the station send? only position, mic_e, object and item become spots
+-- (no index on source_call: this reads the whole hour)
 select received_at, packet_type, line from aprs_packets
 where source_call = '<CALL>' and received_at > now() - interval '1 hour' order by received_at desc;
 ```
