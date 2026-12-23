@@ -220,7 +220,7 @@ export function memorySource(bytes: Uint8Array) {
     size: bytes.length,
     bytes: (start: number, end: number) => Promise.resolve(bytes.slice(start, end)),
     stream: (start: number, end: number) =>
-      Promise.resolve(new Blob([bytes.slice(start, end) as BlobPart]).stream()),
+      Promise.resolve(new Blob([bytes.slice(start, end)]).stream()),
   };
 }
 
