@@ -128,7 +128,7 @@ describe("GroupsPage", () => {
     await user.click(screen.getByRole("button", { name: "Create group" }));
     expect(saveGroup).toHaveBeenCalledWith({ name: "Friends", callsigns: ["w1aw", "kk4pwj"], public: false, show_callsigns: false });
     await waitFor(() => expect(app.notify).toHaveBeenCalledWith("Created Friends"));
-    expect(screen.getByTestId("location")).toHaveTextContent("/groups/n1");
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/groups/n1"));
   });
 
   describe("Get alerts", () => {
