@@ -14,7 +14,8 @@ export interface LocalStatus {
   /** The stack's Postgres as the postgres user; what the sender and its database tests connect to. */
   dbUrl: string;
   anonKey: string;
-  serviceRoleKey: string;
+  /** The sb_secret_ key the functions accept as the service role. */
+  secretKey: string;
   studioUrl: string;
   mailUrl: string;
 }
@@ -58,7 +59,7 @@ export function localStatus(): LocalStatus {
   };
 
   const apiUrl = field("API_URL");
-  // These scripts send the service-role key; refuse anything that is not this machine.
+  // These scripts send the secret key; refuse anything that is not this machine.
   if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(apiUrl)) {
     throw new Error(`refusing to use a non-local API URL: ${apiUrl}`);
   }
@@ -72,7 +73,7 @@ export function localStatus(): LocalStatus {
     apiUrl,
     dbUrl,
     anonKey: field("ANON_KEY"),
-    serviceRoleKey: field("SERVICE_ROLE_KEY"),
+    secretKey: field("SECRET_KEY"),
     studioUrl: field("STUDIO_URL"),
     mailUrl: field("MAILPIT_URL"),
   };

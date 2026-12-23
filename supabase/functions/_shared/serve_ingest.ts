@@ -14,6 +14,7 @@ import { runIngest } from "./ingest.ts";
 import { respond } from "./serve.ts";
 import { performanceClock, timed } from "./timing.ts";
 import type { IngestDb, SourceAdapter } from "./types.ts";
+import { secretKey } from "./keys.ts";
 
 export interface IngestDeps {
   serviceRoleKey: string | undefined;
@@ -40,7 +41,7 @@ export function ingestHandler(
 
 export function serveIngest(adapter: SourceAdapter): void {
   const ingest = ingestHandler(adapter, {
-    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    serviceRoleKey: secretKey(Deno.env),
     cronSecret: Deno.env.get("LONGLINES_CRON_SECRET"),
     db: () => createIngestDb(createServiceClient()),
   });

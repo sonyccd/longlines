@@ -105,8 +105,7 @@ and `pgmq.metrics('spot_events')` doubles as a check that the insert path is liv
 
 ## Why Vault for the cron credentials
 
-The cron jobs call the functions over HTTP with the anon key as the bearer (to pass `verify_jwt`)
-and a cron secret in `x-cron-secret`, which `isServiceRole` checks against `LONGLINES_CRON_SECRET`.
+The cron jobs call the functions over HTTP with a cron secret in `x-cron-secret`, which `isServiceRole` checks against `LONGLINES_CRON_SECRET`.
 Never the service-role key: pg_net queues each request in `net.http_request_queue`, which every
 database role can read (`20261029000500`; it falls back to the service-role key only until both new
 secrets exist). The URL and secrets live in Supabase Vault (`vault.decrypted_secrets`), encrypted
@@ -1408,8 +1407,7 @@ A profile is everything Long Lines has heard from one station, for a public page
   anyone. A call in `hidden_callsigns` (operator-managed, base calls) gets that shape with no
   license, and skips the cache, so hiding takes effect at once.
 - **The function.** `callsign-profile` (`_shared/handlers/callsign_profile.ts`) is public: `verify_jwt = false`,
-  no caller check, so it must never import `isServiceRole` (a test fails if any
-  `verify_jwt = false` function reaches it). It returns 400 for input that cannot be a callsign
+  no caller check, and it has no service caller. It returns 400 for input that cannot be a callsign
   (TypeScript checks the shape; SQL returns null when the input has no base call, like `P/1`),
   counts each lookup against a one-minute window per client and returns 429 with "Too many
   lookups. Try again in a minute." past 30. The client is the address from a header the edge proxy

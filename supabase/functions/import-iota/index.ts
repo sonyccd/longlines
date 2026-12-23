@@ -1,6 +1,7 @@
 import { createServiceClient } from "../_shared/db.ts";
 import { handleImportIota } from "../_shared/handlers/import_iota.ts";
 import { fetchIotaGroups, IOTA_GROUPS_URL } from "../_shared/iota.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 // groups.json from iota-world.org.
 function downloadGroups(): Promise<unknown> {
@@ -9,7 +10,7 @@ function downloadGroups(): Promise<unknown> {
 
 async function handler(req: Request): Promise<Response> {
   return await handleImportIota(req, {
-    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    serviceRoleKey: secretKey(Deno.env),
     cronSecret: Deno.env.get("LONGLINES_CRON_SECRET"),
     db: createServiceClient,
     fetchGroups: downloadGroups,
